@@ -92,4 +92,151 @@ All India Kabaddi Digital Network<br>
 </footer>
 
 </body>
+  
+<!-- KBDSTARS REGISTRATION SYSTEM -->
+<section id="join" style="background:#101a30;color:white;padding:30px 15px;text-align:center;">
+  <h2 style="color:#f5b82e;">JOIN KBDSTARS</h2>
+  <p>India's Kabaddi Network</p>
+  <h3>Create Your Profile</h3>
+
+  <div style="max-width:450px;margin:auto;">
+    <input id="name" placeholder="Full Name" required>
+    <input id="mobile" placeholder="Mobile Number" maxlength="10">
+    <input id="email" type="email" placeholder="Email Address">
+    <input id="password" type="password" placeholder="Password (Minimum 6 characters)">
+
+    <select id="state">
+      <option value="">Select State</option>
+      <option>Maharashtra</option>
+      <option>Karnataka</option>
+      <option>Goa</option>
+      <option>Telangana</option>
+      <option>Other</option>
+    </select>
+
+    <input id="district" placeholder="District">
+
+    <select id="category">
+      <option value="">Select Profile Type</option>
+      <option>Kabaddi YouTube Channel</option>
+      <option>Live Streaming Team</option>
+      <option>Cinematic Creator</option>
+      <option>Media Partner</option>
+      <option>Other</option>
+    </select>
+
+    <input id="channel" placeholder="YouTube Channel Name">
+    <input id="youtube" placeholder="YouTube Channel Link">
+
+    <button onclick="registerKBD()">CREATE PROFILE</button>
+    <button onclick="loginKBD()" style="background:#243c60;color:white;">LOGIN</button>
+    <p id="message"></p>
+  </div>
+</section>
+
+<style>
+#join input,#join select {
+  display:block;width:100%;box-sizing:border-box;
+  padding:13px;margin:10px 0;border-radius:7px;
+  border:1px solid #ccc;
+}
+#join button {
+  width:100%;padding:14px;margin:7px 0;
+  background:#f5b82e;border:0;border-radius:7px;
+  font-weight:bold;
+}
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+async function registerKBD() {
+  const message = document.getElementById("message");
+
+  const data = {
+    name: document.getElementById("name").value.trim(),
+    mobile: document.getElementById("mobile").value.trim(),
+    email: document.getElementById("email").value.trim(),
+    state: document.getElementById("state").value,
+    district: document.getElementById("district").value.trim(),
+    category: document.getElementById("category").value,
+    channel: document.getElementById("channel").value.trim(),
+    youtube: document.getElementById("youtube").value.trim()
+  };
+
+  const password = document.getElementById("password").value;
+
+  if (!data.name || !data.mobile || !data.email ||
+      !data.state || !data.district || !data.category ||
+      password.length < 6) {
+    message.innerText = "Please fill all required fields correctly.";
+    return;
+  }
+
+  if (!/^\d{10}$/.test(data.mobile)) {
+    message.innerText = "Enter valid 10 digit mobile number.";
+    return;
+  }
+
+  try {
+    message.innerText = "Registering...";
+
+    const result = await auth.createUserWithEmailAndPassword(
+      data.email, password
+    );
+
+    await db.collection("registrations").doc(result.user.uid).set({
+      ...data,
+      uid: result.user.uid,
+      status: "Pending",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    message.innerText = "Registration successful! Admin approval pending.";
+
+  } catch (error) {
+    message.innerText = error.message;
+  }
+}
+
+async function loginKBD() {
+  try {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const result = await auth.signInWithEmailAndPassword(email,password);
+
+    const doc = await db.collection("registrations")
+      .doc(result.user.uid).get();
+
+    if (doc.exists) {
+      const user = doc.data();
+      document.getElementById("message").innerText =
+        "Welcome " + user.name + " | " + user.status;
+    } else {
+      document.getElementById("message").innerText =
+        "Profile not found.";
+    }
+  } catch(error) {
+    document.getElementById("message").innerText = error.message;
+  }
+}
+</script>
+
 </html>
